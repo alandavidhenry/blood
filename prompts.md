@@ -46,3 +46,43 @@ Checkpoint format at the end of each phase:
 ## 2026-12-19 22:28
 
 1. Reverse engineer 2. Confirmed 3. OK 4. Create latest version (v5.9) 5. Changed to BloodCD 6. Do not have dosbox, do I need to install it? 7. OK
+
+## 2026-12-20 11:07
+
+Dosbox is now installed C:\Program Files (x86)\DOSBox-0.74-3\DOSBox.exe and it is running.
+Unreal engine is also installed C:\Epic Games and it is running.
+Start Phase 1.
+
+## 2026-12-20 11:20
+
+What next?
+
+## 2026-12-20 11:22
+
+Yes, finish the Stage B review then start Stage C
+
+## 2026-12-20 11:37
+
+1. OK 2. OK 3. OK 4. Yes 5. Use your judgement. 6. OK, use open source too if needed. 7. Yes
+Approved for phase 2 - can you setup MAPEDIT? Dosbox is running
+
+## 2026-12-20 16:12
+
+My PC restarted. Can you setup MAPEDIT again? Dosbox is running
+
+## 2026-12-20 16:20
+
+Screenshots are done
+
+## 2026-12-20 16:38
+
+Approved, commit to phase-2-map including prompts.md.
+1. yes
+2. sounds correct
+3. yes
+Open questions:
+1. yes
+2. ok
+3. ok but eventually in Unreal engine this will not be needed?
+4. skip 35 and 37, allow small tolerance for 55, build closed sectors closed but need to investigate why they are closed.
+5. yes new branch same commit
