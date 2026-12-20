@@ -1,0 +1,7 @@
+# Extracted game data must never be committed (it comes from the original CD).
+tools/out/
+
+# Python
+tools/.venv/
+__pycache__/
+*.pyc
