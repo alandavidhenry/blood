@@ -50,7 +50,11 @@ class TestMap(unittest.TestCase):
         self.assertEqual(s["header"]["numwalls"], 1498)
         self.assertEqual(s["header"]["numsprites"], 559)
         self.assertEqual(s["header2"]["ext_record_sizes"], {"sprite": 56, "wall": 24, "sector": 60})
-        self.assertEqual(s["start"], {"x": 7658, "y": 38271, "z": 0, "ang": 577, "sector": 22})
+        self.assertEqual(s["start"], {"x": -14976, "y": 33280, "z": -20480, "ang": 0, "sector": 30,
+                                      "sprite": 48, "source": "type 1 sprite, data1 0"})
+        self.assertEqual(s["editor_camera"], {"x": 7658, "y": 38271, "z": 0, "ang": 577, "sector": 22})
+        self.assertEqual({k: s["header"][k] for k in ("x", "y", "z", "ang", "sect")},
+                         {"x": 7658, "y": 38271, "z": 0, "ang": 577, "sect": 22})
         sec = s["sectors"][22]
         self.assertEqual((sec["wallptr"], sec["wallnum"], sec["area"]), (178, 4, 262144.0))
         self.assertEqual(sec["bbox"][2] - sec["bbox"][0], 1024)

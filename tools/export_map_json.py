@@ -43,7 +43,8 @@ def build(m, source_name):
                    "xsectors": m.ext_counts["sector"], "xwalls": m.ext_counts["wall"],
                    "xsprites": m.ext_counts["sprite"]},
         "ext_field_bits": {k: blood_map.field_bits(k) for k in blood_map.EXT_FIELDS},
-        "start": {"x": h["x"], "y": h["y"], "z": h["z"], "ang": h["ang"], "sector": h["sect"]},
+        "start": ma.find_player_start(m),
+        "editor_camera": ma.editor_camera(m),
     }
     sectors, loop_of_wall = [], {}
     for s in m.sectors:

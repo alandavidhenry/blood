@@ -199,3 +199,22 @@ def segments_cross(a, b, c, d):
         if ux * vy - uy * vx == 0 and ux * vx + uy * vy > 0:
             kind = "touch"
     return kind
+
+
+def find_player_start(m):
+    """Single-player start as Blood spawns it: first sprite with Blood type (lotag) 1 and
+    xsprite data1 == 0. Returns dict x,y,z,ang (& 2047),sector,sprite,source; falls back to the
+    map header (editor camera) when no such sprite exists."""
+    for p in m.sprites:
+        if p.lotag == 1 and p.xd is not None and p.xd.get("data1") == 0:
+            return {"x": p.x, "y": p.y, "z": p.z, "ang": p.ang & 2047, "sector": p.sectnum,
+                    "sprite": p.index, "source": "type 1 sprite, data1 0"}
+    print("WARNING: no type-1 data1-0 sprite; using map header as start")
+    h = m.header
+    return {"x": h["x"], "y": h["y"], "z": h["z"], "ang": h["ang"] & 2047, "sector": h["sect"],
+            "sprite": None, "source": "map header (no type-1 data1-0 sprite)"}
+
+
+def editor_camera(m):
+    h = m.header
+    return {"x": h["x"], "y": h["y"], "z": h["z"], "ang": h["ang"], "sector": h["sect"]}

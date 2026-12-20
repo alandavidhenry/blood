@@ -24,6 +24,7 @@ C_PORTAL = (230, 40, 40)
 C_SPR = (60, 220, 230)
 C_SPR_INV = (80, 80, 110)
 C_START = (255, 215, 0)
+C_CAM = (150, 150, 150)
 SW = 2  # wall stroke px at full scale
 
 
@@ -35,6 +36,13 @@ class View:
 
     def p(self, x, y):
         return ((x - self.minx) * self.scale + self.pad, (y - self.miny) * self.scale + self.pad)
+
+
+def arrow_pts(x, y, ang, L):
+    a = ang * 2 * math.pi / 2048.0
+    return [(x + L * math.cos(a), y + L * math.sin(a)),
+            (x + L * 0.5 * math.cos(a + 2.5), y + L * 0.5 * math.sin(a + 2.5)), (x, y),
+            (x + L * 0.5 * math.cos(a - 2.5), y + L * 0.5 * math.sin(a - 2.5))]
 
 
 def full_view(m):
@@ -109,15 +117,11 @@ def draw_png(m, view, clip=None, sw=SW, spr_r=6, tick=16):
         else:
             d.ellipse([x - spr_r, y - spr_r, x + spr_r, y + spr_r], outline=col, width=1)
             d.line([(x, y), (x + tick * math.cos(a), y + tick * math.sin(a))], fill=col, width=1)
-    # player start arrow
-    h = m.header
-    x, y = view.p(h["x"], h["y"])
-    a = h["ang"] * 2 * math.pi / 2048.0
-    L = tick * 2.6
-    tip = (x + L * math.cos(a), y + L * math.sin(a))
-    left = (x + L * 0.5 * math.cos(a + 2.5), y + L * 0.5 * math.sin(a + 2.5))
-    right = (x + L * 0.5 * math.cos(a - 2.5), y + L * 0.5 * math.sin(a - 2.5))
-    d.polygon([tip, left, (x, y), right], fill=C_START, outline=C_START)
+    # MAPEDIT camera (hollow grey arrow), then the real start (filled yellow arrow)
+    hd = ma.editor_camera(m)
+    d.polygon(arrow_pts(*view.p(hd["x"], hd["y"]), hd["ang"], tick * 2.6), outline=C_CAM, width=2)
+    st = ma.find_player_start(m)
+    d.polygon(arrow_pts(*view.p(st["x"], st["y"]), st["ang"], tick * 2.6), fill=C_START, outline=C_START)
     return im
 
 
@@ -183,15 +187,21 @@ def draw_svg(m, view, path):
                      '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f"/></g>'
                      % (tip, x, y, x, y, x + 16 * math.cos(a), y + 16 * math.sin(a)))
     o.append("</g>")
-    h = m.header
-    x, y = view.p(h["x"], h["y"])
-    a = h["ang"] * 2 * math.pi / 2048.0
-    L = 16 * 2.6
-    pts = [(x + L * math.cos(a), y + L * math.sin(a)),
-           (x + L * 0.5 * math.cos(a + 2.5), y + L * 0.5 * math.sin(a + 2.5)), (x, y),
-           (x + L * 0.5 * math.cos(a - 2.5), y + L * 0.5 * math.sin(a - 2.5))]
-    o.append('<polygon id="player_start" fill="#ffd700" points="%s"><title>player start: x=%d y=%d ang=%d sector=%d</title></polygon>'
-             % (" ".join("%.1f,%.1f" % q for q in pts), h["x"], h["y"], h["ang"], h["sect"]))
+    hd = ma.editor_camera(m)
+    st = ma.find_player_start(m)
+    pts = arrow_pts(*view.p(hd["x"], hd["y"]), hd["ang"], 16 * 2.6)
+    o.append('<polygon id="editor_camera" fill="none" stroke="#969696" stroke-width="2" points="%s">'
+             '<title>MAPEDIT camera (map header), not the player start: x=%d y=%d ang=%d sector=%d</title></polygon>'
+             % (" ".join("%.1f,%.1f" % q for q in pts), hd["x"], hd["y"], hd["ang"], hd["sector"]))
+    pts = arrow_pts(*view.p(st["x"], st["y"]), st["ang"], 16 * 2.6)
+    o.append('<polygon id="player_start" fill="#ffd700" points="%s"><title>player start: sprite %s (%s) x=%d y=%d ang=%d sector=%d</title></polygon>'
+             % (" ".join("%.1f,%.1f" % q for q in pts), st["sprite"], st["source"], st["x"], st["y"], st["ang"], st["sector"]))
+    # legend
+    o.append('<g id="legend" font-family="monospace" font-size="16" fill="#ddd">'
+             '<polygon fill="#ffd700" points="%s"/><text x="70" y="40">player start (type 1 sprite, data1 0)</text>'
+             '<polygon fill="none" stroke="#969696" stroke-width="2" points="%s"/><text x="70" y="80">MAPEDIT camera (map header), not the start</text></g>'
+             % (" ".join("%.1f,%.1f" % q for q in arrow_pts(20, 36, 0, 40)),
+                " ".join("%.1f,%.1f" % q for q in arrow_pts(20, 76, 0, 40))))
     o.append('<g id="sector_labels" font-family="monospace" font-size="14" fill="#c8b400" text-anchor="middle" '
              'dominant-baseline="central" pointer-events="none">')
     for s, a_ in zip(S, an):
@@ -214,12 +224,12 @@ def render(map_path, out_dir):
     draw_png(m, v).save(png)
     svg = os.path.join(out_dir, stem + "_topdown.svg")
     draw_svg(m, v, svg)
-    # start crop: 4x the full-image scale, 4096-unit window centred on the start sector
-    sec = m.sectors[m.header["sect"]]
-    an = ma.analyse_sector(m, sec)
-    x0, y0, x1, y1 = an["bbox"]
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-    half = 2048
+    # start crop: 4x the full-image scale, window centred on the start, grown to include the whole start sector
+    st = ma.find_player_start(m)
+    sec = m.sectors[st["sector"]]
+    x0, y0, x1, y1 = ma.analyse_sector(m, sec)["bbox"]
+    cx, cy = st["x"], st["y"]
+    half = max(2048, max(abs(x0 - cx), abs(x1 - cx), abs(y0 - cy), abs(y1 - cy)) + 256)
     cv = View(cx - half, cy - half, cx + half, cy + half, v.scale * 4, pad=0)
     crop = os.path.join(out_dir, stem + "_start_crop.png")
     draw_png(m, cv, sw=SW + 1, spr_r=7, tick=18).save(crop)
